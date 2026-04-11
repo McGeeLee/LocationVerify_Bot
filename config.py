@@ -6,9 +6,9 @@ load_dotenv()
 BOT_TOKEN = os.getenv('BOT_TOKEN')
 ADMIN_IDS = list(map(int, os.getenv('ADMIN_IDS', '').split(','))) if os.getenv('ADMIN_IDS') else []
 
-# 默认位置范围（纬度，经度，半径米）
+# Default location range (latitude, longitude, radius in meters)
 DEFAULT_LOCATION = {
-    'latitude': 34.78083,  # 纽约
+    'latitude': 34.78083,  # Example: Zhengzhou (or as originally set)
     'longitude': 113.81944,
-    'radius': 1000  # 1公里
+    'radius': 1000  # 1 km
 }

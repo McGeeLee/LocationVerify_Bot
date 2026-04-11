@@ -8,23 +8,23 @@ class Database:
         self.init_db()
     
     def init_db(self):
-        """初始化数据库"""
+        """Initialize the database tables"""
         with sqlite3.connect(self.db_path) as conn:
-            # 全局位置设置
+            # Global location settings table
             conn.execute('''
                 CREATE TABLE IF NOT EXISTS global_location_settings (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     latitude REAL,
                     longitude REAL,
                     radius INTEGER,
-                    set_by INTEGER,  -- 设置的管理员ID
+                    set_by INTEGER,  -- Admin ID who set it
                     set_by_username TEXT,
                     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             ''')
             
-            # 用户验证记录
+            # User verification records table
             conn.execute('''
                 CREATE TABLE IF NOT EXISTS user_checks (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -37,7 +37,7 @@ class Database:
                 )
             ''')
             
-            # 插入默认设置（如果不存在）
+            # Insert default settings if none exist
             cursor = conn.execute('SELECT COUNT(*) FROM global_location_settings')
             if cursor.fetchone()[0] == 0:
                 conn.execute('''
@@ -47,7 +47,7 @@ class Database:
                 ''', (40.7128, -74.0060, 1000, 0, 'system'))
     
     def get_global_location_settings(self) -> Optional[Dict[str, Any]]:
-        """获取全局位置设置"""
+        """Get the current global location settings"""
         with sqlite3.connect(self.db_path) as conn:
             cursor = conn.execute(
                 'SELECT latitude, longitude, radius, set_by, set_by_username, updated_at FROM global_location_settings ORDER BY id DESC LIMIT 1'
@@ -65,7 +65,7 @@ class Database:
             return None
     
     def set_global_location_settings(self, latitude: float, longitude: float, radius: int, set_by: int, set_by_username: str):
-        """设置全局位置范围"""
+        """Set the global location range"""
         with sqlite3.connect(self.db_path) as conn:
             conn.execute('''
                 INSERT INTO global_location_settings 
@@ -74,7 +74,7 @@ class Database:
             ''', (latitude, longitude, radius, set_by, set_by_username))
     
     def save_user_check(self, user_id: int, username: str, latitude: float, longitude: float, is_in_range: bool):
-        """保存用户验证记录"""
+        """Save a user verification record"""
         with sqlite3.connect(self.db_path) as conn:
             conn.execute('''
                 INSERT INTO user_checks 
@@ -83,17 +83,17 @@ class Database:
             ''', (user_id, username, latitude, longitude, is_in_range))
     
     def get_verification_stats(self):
-        """获取验证统计"""
+        """Get verification statistics"""
         with sqlite3.connect(self.db_path) as conn:
-            # 总验证次数
+            # Total number of verifications
             total_cursor = conn.execute('SELECT COUNT(*) FROM user_checks')
             total = total_cursor.fetchone()[0]
             
-            # 通过次数
+            # Number of successful (in range) verifications
             passed_cursor = conn.execute('SELECT COUNT(*) FROM user_checks WHERE is_in_range = 1')
             passed = passed_cursor.fetchone()[0]
             
-            # 最近24小时验证次数
+            # Number of verifications in the last 24 hours
             recent_cursor = conn.execute(
                 'SELECT COUNT(*) FROM user_checks WHERE checked_at > datetime("now", "-1 day")'
             )
